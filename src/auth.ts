@@ -3,10 +3,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { CLIENT_ID, DEFAULT_TENANT, LOGIN_HOST, TOKEN_CACHE_FILE } from './config.js';
-import { GROUPS, GroupName, qualifiedScopes } from './scopes.js';
+import { GROUPS, GroupName, PERSONAL_GROUPS, qualifiedScopes } from './scopes.js';
 
 /** Raised when a tool needs a sign-in (or a consent) that hasn't happened yet. The message says exactly what to do. */
 export class NeedsSignInError extends Error {}
+
+/** The tenant every personal Microsoft account (Outlook.com, Hotmail, Live) belongs to. */
+export const PERSONAL_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
+export const isPersonalAccount = (a: { tenantId: string }) => (a.tenantId ?? '').toLowerCase() === PERSONAL_TENANT;
+/** Where an account's tokens come from: its own tenant, or "consumers" for a personal account. */
+const tenantForAccount = (a: { tenantId: string }) => (isPersonalAccount(a) ? 'consumers' : a.tenantId);
 
 function requireClientId(): string {
   if (!CLIENT_ID) {
@@ -61,7 +67,7 @@ export async function listAccounts(): Promise<msal.AccountInfo[]> {
 }
 
 export function describeAccount(a: msal.AccountInfo) {
-  return { username: a.username, name: a.name, tenant_id: a.tenantId, home_account_id: a.homeAccountId };
+  return { username: a.username, name: a.name, kind: isPersonalAccount(a) ? 'personal' : 'work or school', tenant_id: a.tenantId, home_account_id: a.homeAccountId };
 }
 
 /** The account a call is for: the one named, or the only one signed in. */
@@ -97,7 +103,10 @@ const NEEDS_INTERACTION = new Set([
 /** An access token for the account and the scope group, or a NeedsSignInError saying how to get one. */
 export async function getToken(accountHint: string | undefined, group: GroupName): Promise<string> {
   const account = await resolveAccount(accountHint);
-  const authority = authorityFor(account.tenantId);
+  if (isPersonalAccount(account) && !GROUPS[group].personal) {
+    throw new Error(`"${group}" works only for work or school accounts, and ${account.username} is a personal Microsoft account.`);
+  }
+  const authority = authorityFor(tenantForAccount(account));
   try {
     const result = await client(authority).acquireTokenSilent({ scopes: qualifiedScopes([group]), account, authority });
     return result.accessToken;
@@ -143,6 +152,8 @@ export interface SignInOptions {
   tenant?: string;
   loginHint?: string;
   deviceCode?: boolean;
+  /** A personal Microsoft account: signs in at "consumers" and allows only the groups personal accounts can use. */
+  personal?: boolean;
 }
 
 /**
@@ -151,8 +162,17 @@ export interface SignInOptions {
  */
 export async function startSignIn(opts: SignInOptions): Promise<string> {
   const groups = opts.groups.length ? opts.groups : (['base'] as GroupName[]);
+  if (opts.personal) {
+    const workOnly = groups.filter((g) => !GROUPS[g].personal);
+    if (workOnly.length) {
+      throw new Error(
+        `Personal Microsoft accounts can't use ${workOnly.join(', ')}: Microsoft offers those only to work or school accounts. ` +
+          `Groups a personal account can use: ${PERSONAL_GROUPS.join(', ')}.`,
+      );
+    }
+  }
   const scopes = qualifiedScopes(groups);
-  const authority = authorityFor(opts.tenant ?? DEFAULT_TENANT);
+  const authority = authorityFor(opts.tenant ?? (opts.personal ? 'consumers' : DEFAULT_TENANT));
   const key = `${authority}|${scopes.join(' ')}|${opts.loginHint ?? ''}`;
   if (pending.has(key)) return 'A sign-in for these groups is already open. Finish it in the browser window, then try your request again.';
   outcomes.delete(key);
@@ -214,6 +234,6 @@ export function signInStatus() {
 
 export async function signOutAccount(hint?: string): Promise<string> {
   const account = await resolveAccount(hint);
-  await client(authorityFor(account.tenantId)).signOut({ account });
+  await client(authorityFor(tenantForAccount(account))).signOut({ account });
   return `Signed out ${account.username}.`;
 }

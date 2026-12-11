@@ -83,7 +83,7 @@ test('auth_groups lists every group', async () => {
   const r = await client.callTool({ name: 'auth_groups', arguments: {} });
   await client.close();
   const names = JSON.parse(text(r)).map((g) => g.group);
-  for (const g of ['base', 'mail_send', 'calendar_read', 'calendar_write', 'todo', 'teams_read', 'chat_write', 'sharepoint_read', 'sharepoint_manage', 'devops_read']) {
+  for (const g of ['base', 'mail_send', 'calendar_read', 'calendar_write', 'todo', 'files_read', 'teams_read', 'chat_write', 'sharepoint_read', 'sharepoint_manage', 'devops_read']) {
     assert.ok(names.includes(g), g);
   }
 });
@@ -236,4 +236,38 @@ test('sharepoint: a new list previews its columns as Graph wants them; column mi
   assert.deepEqual(cu.choices, ['Draft', 'Review', 'Done']);
   assert.equal(colNothing.isError, true);
   assert.match(text(colNothing), /Nothing to change/);
+});
+
+test('personal accounts: groups say whether personal accounts can use them; work-only tools are marked; a personal sign-in refuses work-only groups', async () => {
+  const client = await connect();
+  const groups = JSON.parse(text(await client.callTool({ name: 'auth_groups', arguments: {} })));
+  const { tools } = await client.listTools();
+  const refused = await client.callTool({ name: 'auth_sign_in', arguments: { personal: true, groups: ['base', 'teams_read', 'sharepoint_read'] } });
+  await client.close();
+
+  const personal = Object.fromEntries(groups.map((g) => [g.group, g.personal_accounts]));
+  for (const g of ['base', 'mail_read', 'mail_send', 'calendar_read', 'calendar_write', 'todo', 'files_read']) assert.equal(personal[g], true, g);
+  for (const g of ['directory', 'teams_read', 'chat_write', 'channel_post', 'sharepoint_read', 'sharepoint_write', 'sharepoint_manage', 'devops_read', 'devops_write']) {
+    assert.equal(personal[g], false, g);
+  }
+
+  const desc = Object.fromEntries(tools.map((t) => [t.name, t.description]));
+  const WORK_ONLY = /\[Work or school accounts only\.\]/;
+  for (const n of ['calendar_free_busy', 'planner_my_tasks', 'planner_create_task', 'chats_list', 'list_items', 'drive_children', 'users_search', 'devops_repos']) {
+    assert.match(desc[n], WORK_ONLY, n);
+  }
+  for (const n of ['me', 'mail_list', 'mail_send', 'calendar_list_events', 'calendar_create_event', 'calendar_respond', 'todo_list_lists', 'todo_create_task', 'onedrive_children', 'onedrive_read_text', 'onedrive_download']) {
+    assert.doesNotMatch(desc[n], WORK_ONLY, n);
+  }
+
+  assert.equal(refused.isError, true);
+  assert.match(text(refused), /Personal Microsoft accounts can't use teams_read, sharepoint_read/);
+  assert.match(text(refused), /files_read/);
+});
+
+test('personal accounts are told apart by their tenant', async () => {
+  const { isPersonalAccount, PERSONAL_TENANT } = await import('../dist/auth.js');
+  assert.equal(isPersonalAccount({ tenantId: PERSONAL_TENANT }), true);
+  assert.equal(isPersonalAccount({ tenantId: PERSONAL_TENANT.toUpperCase() }), true);
+  assert.equal(isPersonalAccount({ tenantId: '9ef609f3-670b-4d67-88df-7f46ddc39b09' }), false);
 });

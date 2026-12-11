@@ -9,7 +9,7 @@ You don't need an administrator, and you don't need to register anything in Azur
 - **Windows 10 or 11.** (macOS and Linux work too; the paths are different. See the end of this guide.)
 - **Node.js 20 or newer**, except for the bundle in the Claude desktop app, which brings its own. To check, open PowerShell and run `node --version`. If it's missing or older than v20, install the LTS version from <https://nodejs.org>.
 - **Claude Code or the Claude desktop app.**
-- **A work or school Microsoft account** (for example `you@intelligentagency.ai`). Personal Outlook.com accounts don't work.
+- **A Microsoft account.** A work or school account (for example `you@intelligentagency.ai`) gets everything below. A personal account (Outlook.com, Hotmail, or your own domain on Outlook.com) gets mail, calendar, To Do and your OneDrive files.
 - **The `m365-any` source** from <https://github.com/VirtualOS-ai/m365-any>, except for the bundle.
 
 ## Claude desktop app: install the bundle
@@ -94,6 +94,8 @@ A browser window opens to the Microsoft sign-in page. Choose your work account a
 
 If Claude answers with your name and email, you're done.
 
+**A personal account?** Ask Claude to *sign in my personal Microsoft account* and give the address (for example `you@outlook.com`). It can then use your mail, calendar, To Do and OneDrive; Teams, SharePoint, Planner, free/busy and Azure DevOps need a work or school account.
+
 **More permissions are added as you need them.** The first sign-in only lets Claude see your name and email. The first time you ask for something new, like your mail, Teams chats or SharePoint, Claude asks you to approve that permission group, and another browser window opens. You approve each group once.
 
 **Azure DevOps is a separate sign-in.** The first time you ask about a repository or pull request, you'll approve it in a browser the same way.
@@ -110,6 +112,7 @@ If Claude answers with your name and email, you're done.
 | Teams | your teams, channels and chats; chat messages | send a chat message; post to a channel; message a person |
 | People | search the directory and your frequent contacts | none |
 | SharePoint | sites, lists, libraries; read Word, PDF and text files | add and update list items; create lists; add and change columns |
+| Your OneDrive | your own files; read Word, PDF and text files | none |
 | Azure DevOps Git | projects, repos, branches, commits, files, pull requests | open a pull request; comment on one |
 
 **Every change is previewed first.** Before anything is sent, posted or saved, Claude shows you what it would do. It only goes ahead after you agree. The connector can't delete anything, push code, or merge or complete pull requests.

@@ -191,6 +191,7 @@ export const tools: ToolDef[] = [
     description:
       'See when people (or rooms) are free or busy. Gives each one a string with one character per slot: 0 free (or working elsewhere), 1 tentative, 2 busy, 3 out of office, plus their working hours. Event details appear only where the other person lets you see them.',
     group: 'calendar_read',
+    workOnly: true,
     shape: {
       emails: z.array(z.string().email()).min(1).describe('Email addresses of the people, distribution lists or rooms.'),
       start: when,

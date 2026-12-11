@@ -1,29 +1,31 @@
 # m365-any
 
-An MCP server for **Microsoft 365** and **Azure DevOps Git** that signs in as *you*, to **any work or school tenant**, with permissions you approve yourself. No administrator is needed for anything it asks for (a tenant's own consent policy can still tighten that).
+An MCP server for **Microsoft 365** and **Azure DevOps Git** that signs in as *you*, to **any work or school tenant** or a **personal Microsoft account**, with permissions you approve yourself. No administrator is needed for anything it asks for (a tenant's own consent policy can still tighten that).
 
 It replaces `m365-sync`: that server was fixed to one tenant and had no Teams chat tools.
 
 ## What it can do
 
-58 tools. Mail; calendar (read, free/busy, create and change events, answer invitations); To Do and Planner (including assigning Planner tasks); Teams (list teams, channels and chats; read your chats; post to a channel; direct-message a person); the directory; SharePoint sites, lists (create lists, add and change columns), items and documents (Word, PDF and text read as text); and Azure DevOps Git (read, open pull requests, comment).
+61 tools. Mail; calendar (read, free/busy, create and change events, answer invitations); To Do and Planner (including assigning Planner tasks); Teams (list teams, channels and chats; read your chats; post to a channel; direct-message a person); your own OneDrive files (Word, PDF and text read as text); the directory; SharePoint sites, lists (create lists, add and change columns), items and documents (Word, PDF and text read as text); and Azure DevOps Git (read, open pull requests, comment).
+
+Personal Microsoft accounts (Outlook.com, Hotmail, Live, or your own domain on Outlook.com) get mail, calendar, To Do and OneDrive. Teams, SharePoint, Planner, the directory, free/busy and Azure DevOps need a work or school account.
 
 **Safety.** Every tool that changes something **previews by default**: it returns what it would do and changes nothing, until it is called again with `confirm: true`. `dm_user` names who the message would go to before it sends. Nothing here pushes, merges, completes a pull request, or deletes anything: not mail, events, list items, lists or columns.
 
 ## Install in Claude Desktop
 
-Download **[m365-any.mcpb](https://github.com/VirtualOS-ai/m365-any/releases/latest/download/m365-any.mcpb)** and open it (double-click it, or drag it onto Claude Desktop). Claude shows an install dialog; the defaults work for any work or school account. Then ask Claude to sign you in (`auth_sign_in`).
+Download **[m365-any.mcpb](https://github.com/VirtualOS-ai/m365-any/releases/latest/download/m365-any.mcpb)** and open it (double-click it, or drag it onto Claude Desktop). Claude shows an install dialog; the defaults work for any work, school or personal Microsoft account. Then ask Claude to sign you in (`auth_sign_in`).
 
 The steps below are for running the server from source or registering your own app.
 
 ## Set up
 
-1. **Register the app once** (a multi-tenant public client; sign-in works in any tenant):
+1. **Register the app once** (a public client that any work or school tenant, and personal Microsoft accounts, can sign in to):
    ```
    node scripts/register-app.mjs                 # prints the plan, changes nothing
    node scripts/register-app.mjs --apply         # does it, in the tenant the Azure CLI is signed in to
    ```
-   Use `--config-dir ~/.azure-vOS` to pick which Azure CLI profile (tenant) owns the app.
+   Use `--config-dir ~/.azure-vOS` to pick which Azure CLI profile (tenant) owns the app. After the first `--apply`, personal-account sign-in can take a few minutes to start working.
 2. **Give the server its client id and each account's Azure DevOps organization** (see `mcp.example.json`):
    - `M365_CLIENT_ID=<the id the script printed>`
    - `M365_DEVOPS_ORGS` is JSON from an account to its Azure DevOps organization (the name in `dev.azure.com/<name>`). A key is a username, a tenant id, or an email domain with a leading `@`:
@@ -34,34 +36,37 @@ The steps below are for running the server from source or registering your own a
 
 ## Any tenant, several accounts
 
-`auth_sign_in` takes `login_hint` (the account) and `tenant`. Sign in once per account; tools take an optional `account` when more than one is signed in. Tokens are cached in `%APPDATA%\m365-any\token-cache.json`.
+`auth_sign_in` takes `login_hint` (the account), `tenant`, and `personal` (true for a personal Microsoft account). Sign in once per account; tools take an optional `account` when more than one is signed in. Tokens are cached in `%APPDATA%\m365-any\token-cache.json`.
 
 Each tenant gets its own copy of the app the first time someone signs in. If a tenant blocks user consent, its administrator approves the app once at
 `https://login.microsoftonline.com/<tenant>/adminconsent?client_id=<client id>`.
 
 Microsoft 365 groups and Azure DevOps groups are separate sign-ins (they are different Microsoft services).
 
+A personal Microsoft account signs in with `personal: true` and can use only the groups marked for personal accounts below. Tools that need a work or school account say so in their description, and refuse a personal account with a plain message.
+
 ## Permission groups
 
 Each tool needs one group; a group is approved the first time a tool uses it. `node scripts/check-scopes.mjs` re-checks every scope below against Microsoft's own definitions.
 
-| Group | Service | Scopes |
-|---|---|---|
-| `base` | Microsoft 365 | `User.Read` |
-| `directory` | Microsoft 365 | `User.ReadBasic.All`, `People.Read` |
-| `mail_read` | Microsoft 365 | `Mail.Read` |
-| `mail_send` | Microsoft 365 | `Mail.ReadWrite`, `Mail.Send` |
-| `calendar_read` | Microsoft 365 | `Calendars.Read` |
-| `calendar_write` | Microsoft 365 | `Calendars.ReadWrite` |
-| `todo` | Microsoft 365 | `Tasks.ReadWrite` |
-| `teams_read` | Microsoft 365 | `Team.ReadBasic.All`, `Channel.ReadBasic.All`, `Chat.Read`, `ChatMessage.Read` |
-| `chat_write` | Microsoft 365 | `Chat.Create`, `Chat.ReadWrite`, `ChatMessage.Send`, `User.ReadBasic.All` |
-| `channel_post` | Microsoft 365 | `ChannelMessage.Send` |
-| `sharepoint_read` | Microsoft 365 | `Sites.Read.All`, `Files.Read.All` |
-| `sharepoint_write` | Microsoft 365 | `Sites.ReadWrite.All` |
-| `sharepoint_manage` | Microsoft 365 | `Sites.Manage.All` |
-| `devops_read` | Azure DevOps | `vso.code`, `vso.project` |
-| `devops_write` | Azure DevOps | `vso.code_write` |
+| Group | Service | Scopes | Personal accounts |
+|---|---|---|---|
+| `base` | Microsoft 365 | `User.Read` | yes |
+| `directory` | Microsoft 365 | `User.ReadBasic.All`, `People.Read` | no |
+| `mail_read` | Microsoft 365 | `Mail.Read` | yes |
+| `mail_send` | Microsoft 365 | `Mail.ReadWrite`, `Mail.Send` | yes |
+| `calendar_read` | Microsoft 365 | `Calendars.Read` | yes, except free/busy |
+| `calendar_write` | Microsoft 365 | `Calendars.ReadWrite` | yes |
+| `todo` | Microsoft 365 | `Tasks.ReadWrite` | yes for To Do; Planner is work only |
+| `files_read` | Microsoft 365 | `Files.Read` | yes |
+| `teams_read` | Microsoft 365 | `Team.ReadBasic.All`, `Channel.ReadBasic.All`, `Chat.Read`, `ChatMessage.Read` | no |
+| `chat_write` | Microsoft 365 | `Chat.Create`, `Chat.ReadWrite`, `ChatMessage.Send`, `User.ReadBasic.All` | no |
+| `channel_post` | Microsoft 365 | `ChannelMessage.Send` | no |
+| `sharepoint_read` | Microsoft 365 | `Sites.Read.All`, `Files.Read.All` | no |
+| `sharepoint_write` | Microsoft 365 | `Sites.ReadWrite.All` | no |
+| `sharepoint_manage` | Microsoft 365 | `Sites.Manage.All` | no |
+| `devops_read` | Azure DevOps | `vso.code`, `vso.project` | no |
+| `devops_write` | Azure DevOps | `vso.code_write` | no |
 
 **Left out on purpose, because each needs an administrator:** reading channel messages (`ChannelMessage.Read.All`), meeting transcripts (`OnlineMeetingTranscript.Read.All`), and full directory reads (`User.Read.All`, `Directory.Read.All`). They could be added later as optional groups.
 
@@ -115,8 +120,11 @@ Each tool needs one group; a group is approved the first time a tool uses it. `n
 | `list_column_create` | `sharepoint_manage` | previews, then `confirm: true` | Add a column to a SharePoint list: text, note, number, currency, yes/no, date, date and time, choice, person or hyperlink. |
 | `list_column_update` | `sharepoint_manage` | previews, then `confirm: true` | Change a column's display name, description, or whether it is required, indexed, unique or hidden, or a choice column's choices. |
 | `drive_children` | `sharepoint_read` | read | List the files and folders in a document library or one of its folders. |
-| `file_read_text` | `sharepoint_read` | read | Read a document as text. |
+| `file_read_text` | `sharepoint_read` | read | Read a document in a SharePoint library as text. |
 | `file_download` | `sharepoint_read` | read | Save a file from SharePoint to this computer (a folder under the server's data folder) and return where it is. |
+| `onedrive_children` | `files_read` | read | List the files and folders in your own OneDrive, or in one of its folders. |
+| `onedrive_read_text` | `files_read` | read | Read a document in your own OneDrive as text. |
+| `onedrive_download` | `files_read` | read | Save a file from your own OneDrive to this computer and return where it is. |
 | `devops_projects` | `devops_read` | read | List the projects in an Azure DevOps organization you can see. |
 | `devops_repos` | `devops_read` | read | List the Git repositories in a project. |
 | `devops_branches` | `devops_read` | read | List a repository's branches with the commit each points to. |
@@ -130,6 +138,7 @@ Each tool needs one group; a group is approved the first time a tool uses it. `n
 
 ## Known limits
 
+- Personal Microsoft accounts get mail, calendar (not free/busy), To Do (not Planner) and OneDrive. Microsoft offers Teams, SharePoint, the directory and Azure DevOps only to work or school accounts.
 - Nothing is deleted, and meetings can't be cancelled from here. Declining an invitation with `calendar_respond` usually takes it off your calendar.
 - Lists can't be renamed and their descriptions can't be changed: Microsoft Graph v1.0 has no call for that. A column's internal name and type can't be changed either.
 - A new choice column takes one value; multi-select choice columns aren't offered.

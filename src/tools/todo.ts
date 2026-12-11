@@ -88,6 +88,7 @@ export const tools: ToolDef[] = [
   // ---- Planner (shared plans; tasks can be assigned to people) ----
   defineTool({
     name: 'planner_my_tasks',
+    workOnly: true,
     description: 'List the Planner tasks assigned to you.',
     group: 'todo',
     shape: {},
@@ -95,6 +96,7 @@ export const tools: ToolDef[] = [
   }),
   defineTool({
     name: 'planner_plan_tasks',
+    workOnly: true,
     description: 'List the tasks in one Planner plan, and the plan\'s buckets.',
     group: 'todo',
     shape: { plan_id: z.string().min(1) },
@@ -110,6 +112,7 @@ export const tools: ToolDef[] = [
   }),
   defineTool({
     name: 'planner_create_task',
+    workOnly: true,
     description: 'Create a Planner task in a plan, optionally assigned to people (given by email address or id). They must belong to the plan.',
     group: 'todo',
     write: true,
@@ -136,6 +139,7 @@ export const tools: ToolDef[] = [
   }),
   defineTool({
     name: 'planner_assign_task',
+    workOnly: true,
     description: 'Assign a Planner task to people, or take people off it. Give email addresses or ids.',
     group: 'todo',
     write: true,

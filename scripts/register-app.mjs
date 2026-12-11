@@ -1,5 +1,5 @@
-// Registers (or updates) the Entra app this server signs in with: one multi-tenant public client, so any work or school
-// tenant can sign in, each with its own consent. By default this only PRINTS what it would do; add --apply to do it.
+// Registers (or updates) the Entra app this server signs in with: one public client that any work or school tenant, and
+// any personal Microsoft account, can sign in to, each with its own consent. By default this only PRINTS what it would do; add --apply to do it.
 //   node scripts/register-app.mjs [--apply] [--name "M365 Any MCP"] [--config-dir ~/.azure-vOS]
 // The signed-in Azure CLI account's tenant becomes the app's home tenant.
 import { execSync } from 'node:child_process';
@@ -34,7 +34,7 @@ for (const [resource, appId] of Object.entries(APPS)) {
 
 const existing = JSON.parse(run(`az ad app list --display-name "${name}" --query "[].{appId:appId,audience:signInAudience}" -o json`));
 console.log(existing.length ? `An app named "${name}" exists (${existing[0].appId}, ${existing[0].audience}): it would be updated.` : `No app named "${name}": it would be created.`);
-console.log('Settings: sign-in audience AzureADMultipleOrgs (any work or school tenant); public client; redirect http://localhost.');
+console.log('Settings: sign-in audience AzureADandPersonalMicrosoftAccount (any work or school tenant, and personal Microsoft accounts); v2 access tokens; public client; redirect http://localhost.');
 
 if (!apply) {
   console.log('\nNothing was changed. Run again with --apply to do it.');
@@ -47,11 +47,19 @@ try {
   let appId;
   if (existing.length) {
     appId = existing[0].appId;
-    run(`az ad app update --id ${appId} --sign-in-audience AzureADMultipleOrgs --public-client-redirect-uris http://localhost --is-fallback-public-client true --required-resource-accesses @"${file}"`);
+    run(`az ad app update --id ${appId} --public-client-redirect-uris http://localhost --is-fallback-public-client true --required-resource-accesses @"${file}"`);
   } else {
     appId = run(
       `az ad app create --display-name "${name}" --sign-in-audience AzureADMultipleOrgs --public-client-redirect-uris http://localhost --is-fallback-public-client true --required-resource-accesses @"${file}" --query appId -o tsv`,
     );
+  }
+  // Personal Microsoft accounts need v2 access tokens; set that together with the audience in one change.
+  const patch = path.join(os.tmpdir(), `m365-any-audience-${process.pid}.json`);
+  fs.writeFileSync(patch, JSON.stringify({ api: { requestedAccessTokenVersion: 2 }, signInAudience: 'AzureADandPersonalMicrosoftAccount' }));
+  try {
+    run(`az rest --method PATCH --uri "https://graph.microsoft.com/v1.0/applications(appId='${appId}')" --headers "Content-Type=application/json" --body @"${patch}"`);
+  } finally {
+    fs.rmSync(patch, { force: true });
   }
   console.log(`\nDone. Client id: ${appId}\nSet it for the server:  M365_CLIENT_ID=${appId}`);
   console.log(`If a tenant blocks user consent, its administrator can approve it once at:\n  https://login.microsoftonline.com/<tenant>/adminconsent?client_id=${appId}`);

@@ -4,8 +4,12 @@ import path from 'node:path';
 /** The Entra app registration's client id (a public client). Required to sign in; see scripts/register-app.mjs. */
 export const CLIENT_ID = process.env.M365_CLIENT_ID ?? '';
 
-/** The sign-in authority's tenant. "organizations" lets any work or school account sign in. */
-export const DEFAULT_TENANT = process.env.M365_TENANT ?? 'organizations';
+/**
+ * The tenant to sign in to when none is named. "common" lets work, school and personal Microsoft accounts sign in;
+ * "organizations" only work or school accounts; or one tenant's id or domain. auth_sign_in's personal option uses
+ * "consumers" whatever this is.
+ */
+export const DEFAULT_TENANT = process.env.M365_TENANT || 'common';
 
 /** Default Azure DevOps organization, used when a call names none and the signed-in account has none of its own. */
 export const DEVOPS_ORG = process.env.AZURE_DEVOPS_ORG ?? '';

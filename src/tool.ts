@@ -3,7 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { MAX_RESULT_CHARS } from './config.js';
 import { GROUPS, GroupName } from './scopes.js';
 import { ApiError, Auth, Ctx } from './http.js';
-import { NeedsSignInError } from './auth.js';
+import { NeedsSignInError, isPersonalAccount, resolveAccount } from './auth.js';
 
 export interface ToolDef {
   name: string;
@@ -12,6 +12,8 @@ export interface ToolDef {
   group: GroupName | null;
   /** A tool that changes something outside this server. It previews unless called with confirm: true. */
   write: boolean;
+  /** It calls something Microsoft offers only to work or school accounts, even though its group works for personal ones. */
+  workOnly: boolean;
   shape: z.ZodRawShape;
   preview?: (args: any, ctx: Ctx) => Promise<unknown>;
   handler: (args: any, ctx: Ctx) => Promise<unknown>;
@@ -22,11 +24,12 @@ export function defineTool<S extends z.ZodRawShape>(def: {
   description: string;
   group: GroupName | null;
   write?: boolean;
+  workOnly?: boolean;
   shape: S;
   preview?: (args: z.infer<z.ZodObject<S>>, ctx: Ctx) => Promise<unknown>;
   handler: (args: z.infer<z.ZodObject<S>>, ctx: Ctx) => Promise<unknown>;
 }): ToolDef {
-  return { ...def, write: def.write ?? false } as unknown as ToolDef;
+  return { ...def, write: def.write ?? false, workOnly: def.workOnly ?? false } as unknown as ToolDef;
 }
 
 export const authFor = (ctx: Ctx, group: GroupName): Auth => ({ account: ctx.account, group });
@@ -75,11 +78,13 @@ export function registerAll(server: McpServer, tools: ToolDef[]): void {
       ...(def.write ? { confirm: confirmArg } : {}),
     };
     const needs = def.group ? ` [Needs: ${def.group}: ${GROUPS[def.group].scopes.join(', ')}]` : '';
+    const workOnly = def.workOnly || (def.group !== null && !GROUPS[def.group].personal);
+    const only = workOnly ? ' [Work or school accounts only.]' : '';
     const writes = def.write ? ' [Changes something: previews unless confirm is true.]' : '';
     server.registerTool(
       def.name,
       {
-        description: `${def.description}${needs}${writes}`,
+        description: `${def.description}${needs}${only}${writes}`,
         inputSchema: shape,
         annotations: { readOnlyHint: !def.write, destructiveHint: false, openWorldHint: true },
       },
@@ -94,6 +99,12 @@ export function registerAll(server: McpServer, tools: ToolDef[]): void {
               message: 'Nothing was changed. Call again with confirm: true to do it.',
               would,
             });
+          }
+          if (workOnly) {
+            const who = await resolveAccount(ctx.account);
+            if (isPersonalAccount(who)) {
+              return fail(`${def.name} works only for work or school accounts, and ${who.username} is a personal Microsoft account.`);
+            }
           }
           return ok(await def.handler(args, ctx));
         } catch (e) {
