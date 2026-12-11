@@ -121,7 +121,6 @@ Each tool needs one group; a group is approved the first time a tool uses it. `n
 
 ## Known limits
 
-- **Not yet tried against a live tenant.** The offline tests (`npm test`) cover the tool list, previews, sign-in errors and the scope registry; no Graph or Azure DevOps call has been made yet. Treat the first real use of each tool as a test.
 - Azure DevOps sign-in requests the granular `vso.*` scopes; if a tenant only honours `user_impersonation`, change the group in `src/scopes.ts`.
 - Planner calls that reach plans owned by Microsoft 365 groups may need group permissions that need an administrator; Planner assignment uses `Tasks.ReadWrite`.
 - Person and lookup columns in SharePoint lists are written by id (for example `OwnerLookupId`).

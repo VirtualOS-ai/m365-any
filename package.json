@@ -1,6 +1,6 @@
 {
   "name": "m365-any",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server for Microsoft 365 (Graph) and Azure DevOps Git, signing in to any tenant with the user's own consent",
   "type": "module",
   "main": "dist/index.js",

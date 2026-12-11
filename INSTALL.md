@@ -2,19 +2,34 @@
 
 The M365 connector lets Claude work in your Microsoft 365 account: mail, calendar, To Do and Planner, Teams chats, SharePoint, and Azure DevOps Git. It signs in **as you** and can only do what you approve.
 
-Setup takes about 10 minutes. You don't need an administrator, and you don't need to register anything in Azure.
+You don't need an administrator, and you don't need to register anything in Azure.
 
 ## What you need
 
 - **Windows 10 or 11.** (macOS and Linux work too; the paths are different. See the end of this guide.)
-- **Node.js 20 or newer.** To check, open PowerShell and run `node --version`. If it's missing or older than v20, install the LTS version from <https://nodejs.org>.
+- **Node.js 20 or newer**, except for the bundle in the Claude desktop app, which brings its own. To check, open PowerShell and run `node --version`. If it's missing or older than v20, install the LTS version from <https://nodejs.org>.
 - **Claude Code or the Claude desktop app.**
 - **A work or school Microsoft account** (for example `you@intelligentagency.ai`). Personal Outlook.com accounts don't work.
-- **The `m365-any` folder**, which Chris sends you as a zip.
+- **The `m365-any` source** from <https://github.com/VirtualOS-ai/m365-any>, except for the bundle.
+
+## Claude desktop app: install the bundle
+
+1. Download **[m365-any.mcpb](https://github.com/VirtualOS-ai/m365-any/releases/latest/download/m365-any.mcpb)**.
+2. Open it (double-click it, or drag it onto the Claude desktop app). Claude shows an install dialog.
+3. Keep the defaults. They already set the shared app's client id, and the Azure DevOps organization for `@virtualos.ai` and `@intelligentagency.ai` accounts. If you use Azure DevOps in another organization, put its name in **Default Azure DevOps organization**.
+4. Install it, then go to [step 4, Sign in](#4-sign-in).
+
+Steps 1 to 3 below are for Claude Code, or for running from source.
 
 ## 1. Put the files in place
 
-Unzip the folder to `C:\Tools\m365-any`. You can use another folder, but then change the path in every command below.
+Clone the repository to `C:\Tools\m365-any`:
+
+```powershell
+git clone https://github.com/VirtualOS-ai/m365-any C:\Tools\m365-any
+```
+
+Without git, use **Code → Download ZIP** on the GitHub page and unzip it there. You can use another folder, but then change the path in every command below.
 
 ## 2. Build it
 
@@ -119,7 +134,7 @@ You can sign in to more than one work account, even in different organizations. 
 ## Removing it
 
 - **Sign out:** ask Claude to *sign out of m365-any*. This removes your saved sign-in from this computer.
-- **Remove the connector:** in Claude Code, run `claude mcp remove m365-any --scope user`. In the desktop app, delete the `m365-any` block from the config file.
+- **Remove the connector:** in Claude Code, run `claude mcp remove m365-any --scope user`. In the desktop app, uninstall the **M365 Any** extension if you installed the bundle; otherwise delete the `m365-any` block from the config file.
 - **Delete saved data:** delete the folder `%APPDATA%\m365-any`.
 
 ## Your data
