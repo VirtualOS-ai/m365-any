@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "m365-any": {
+      "command": "node",
+      "args": ["C:/code/repos/personal/mcp-dev/m365-any/dist/index.js"],
+      "env": {
+        "M365_CLIENT_ID": "c86ef911-9c11-44a4-bcd5-862f8dd63b0b",
+        "M365_DEVOPS_ORGS": "{\"@virtualos.ai\":\"virutalos\",\"@intelligentagency.ai\":\"IntelligentAgencyInc\"}"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+# Source and dev tooling: the compiled dist/ is what ships (leading / = root-level only)
+/src/
+/test/
+/scripts/
+tsconfig.json
+*.tsbuildinfo
+
+# Local config and examples
+.env
+.env.*
+mcp.example.json
+INSTALL.md
+
+# Repo files and build output
+.git/
+.gitignore
+.mcpbignore
+*.mcpb
+*.log
