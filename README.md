@@ -6,9 +6,9 @@ It replaces `m365-sync`: that server was fixed to one tenant and had no Teams ch
 
 ## What it can do
 
-51 tools. Mail, calendar and free/busy, To Do and Planner (including assigning Planner tasks), Teams (list teams, channels and chats; read your chats; post to a channel; direct-message a person), the directory, SharePoint sites, lists, items and documents (Word, PDF and text read as text), and Azure DevOps Git (read, open pull requests, comment).
+58 tools. Mail; calendar (read, free/busy, create and change events, answer invitations); To Do and Planner (including assigning Planner tasks); Teams (list teams, channels and chats; read your chats; post to a channel; direct-message a person); the directory; SharePoint sites, lists (create lists, add and change columns), items and documents (Word, PDF and text read as text); and Azure DevOps Git (read, open pull requests, comment).
 
-**Safety.** Every tool that changes something **previews by default**: it returns what it would do and changes nothing, until it is called again with `confirm: true`. `dm_user` names who the message would go to before it sends. Nothing here pushes, merges, completes a pull request, deletes, or creates or changes a list's structure.
+**Safety.** Every tool that changes something **previews by default**: it returns what it would do and changes nothing, until it is called again with `confirm: true`. `dm_user` names who the message would go to before it sends. Nothing here pushes, merges, completes a pull request, or deletes anything: not mail, events, list items, lists or columns.
 
 ## Install in Claude Desktop
 
@@ -52,12 +52,14 @@ Each tool needs one group; a group is approved the first time a tool uses it. `n
 | `mail_read` | Microsoft 365 | `Mail.Read` |
 | `mail_send` | Microsoft 365 | `Mail.ReadWrite`, `Mail.Send` |
 | `calendar_read` | Microsoft 365 | `Calendars.Read` |
+| `calendar_write` | Microsoft 365 | `Calendars.ReadWrite` |
 | `todo` | Microsoft 365 | `Tasks.ReadWrite` |
 | `teams_read` | Microsoft 365 | `Team.ReadBasic.All`, `Channel.ReadBasic.All`, `Chat.Read`, `ChatMessage.Read` |
 | `chat_write` | Microsoft 365 | `Chat.Create`, `Chat.ReadWrite`, `ChatMessage.Send`, `User.ReadBasic.All` |
 | `channel_post` | Microsoft 365 | `ChannelMessage.Send` |
 | `sharepoint_read` | Microsoft 365 | `Sites.Read.All`, `Files.Read.All` |
 | `sharepoint_write` | Microsoft 365 | `Sites.ReadWrite.All` |
+| `sharepoint_manage` | Microsoft 365 | `Sites.Manage.All` |
 | `devops_read` | Azure DevOps | `vso.code`, `vso.project` |
 | `devops_write` | Azure DevOps | `vso.code_write` |
 
@@ -81,7 +83,11 @@ Each tool needs one group; a group is approved the first time a tool uses it. `n
 | `mail_send_draft` | `mail_send` | previews, then `confirm: true` | Send a draft you saved earlier. |
 | `mail_send` | `mail_send` | previews, then `confirm: true` | Send an email as you, straight away. |
 | `calendar_list_events` | `calendar_read` | read | List your calendar events between two times (recurring events are expanded), soonest first. |
+| `calendar_get_event` | `calendar_read` | read | Read one event in full: its time, place, notes (as text), organizer, attendees and how each has answered, and your own answer. |
 | `calendar_free_busy` | `calendar_read` | read | See when people (or rooms) are free or busy. |
+| `calendar_create_event` | `calendar_write` | previews, then `confirm: true` | Create an event in your calendar. With attendees it is a meeting, and they get invitations. Can add a Teams link. |
+| `calendar_update_event` | `calendar_write` | previews, then `confirm: true` | Change an event you organize, or add and take off attendees. Only what you give changes. |
+| `calendar_respond` | `calendar_write` | previews, then `confirm: true` | Answer a meeting invitation: accept, tentative or decline, with an optional note. |
 | `todo_list_lists` | `todo` | read | List your Microsoft To Do lists. |
 | `todo_list_tasks` | `todo` | read | List the tasks in one To Do list. |
 | `todo_create_task` | `todo` | previews, then `confirm: true` | Add a task to one of your To Do lists. |
@@ -101,10 +107,13 @@ Each tool needs one group; a group is approved the first time a tool uses it. `n
 | `site_by_url` | `sharepoint_read` | read | Get a SharePoint site from its address parts, e.g. |
 | `site_drives` | `sharepoint_read` | read | List a site's document libraries (each is a "drive" for the file tools). |
 | `lists_list` | `sharepoint_read` | read | List a site's SharePoint lists and libraries. |
-| `list_columns` | `sharepoint_read` | read | Show a list's columns: each one's name, type, whether it is required, indexed or read-only, and the choices of a choice column. |
+| `list_columns` | `sharepoint_read` | read | Show a list's columns: each one's id, name, type, whether it is required, indexed, unique or read-only, and the choices of a choice column. |
 | `list_items` | `sharepoint_read` | read | Read items from a SharePoint list, with their column values. |
 | `list_item_create` | `sharepoint_write` | previews, then `confirm: true` | Add an item to a SharePoint list. |
 | `list_item_update` | `sharepoint_write` | previews, then `confirm: true` | Change some column values of an item in a SharePoint list. |
+| `list_create` | `sharepoint_manage` | previews, then `confirm: true` | Create a SharePoint list on a site, optionally with columns. |
+| `list_column_create` | `sharepoint_manage` | previews, then `confirm: true` | Add a column to a SharePoint list: text, note, number, currency, yes/no, date, date and time, choice, person or hyperlink. |
+| `list_column_update` | `sharepoint_manage` | previews, then `confirm: true` | Change a column's display name, description, or whether it is required, indexed, unique or hidden, or a choice column's choices. |
 | `drive_children` | `sharepoint_read` | read | List the files and folders in a document library or one of its folders. |
 | `file_read_text` | `sharepoint_read` | read | Read a document as text. |
 | `file_download` | `sharepoint_read` | read | Save a file from SharePoint to this computer (a folder under the server's data folder) and return where it is. |
@@ -121,6 +130,9 @@ Each tool needs one group; a group is approved the first time a tool uses it. `n
 
 ## Known limits
 
+- Nothing is deleted, and meetings can't be cancelled from here. Declining an invitation with `calendar_respond` usually takes it off your calendar.
+- Lists can't be renamed and their descriptions can't be changed: Microsoft Graph v1.0 has no call for that. A column's internal name and type can't be changed either.
+- A new choice column takes one value; multi-select choice columns aren't offered.
 - Azure DevOps sign-in requests the granular `vso.*` scopes; if a tenant only honours `user_impersonation`, change the group in `src/scopes.ts`.
 - Planner calls that reach plans owned by Microsoft 365 groups may need group permissions that need an administrator; Planner assignment uses `Tasks.ReadWrite`.
 - Person and lookup columns in SharePoint lists are written by id (for example `OwnerLookupId`).

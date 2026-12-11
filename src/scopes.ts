@@ -33,6 +33,11 @@ export const GROUPS = {
     scopes: ['Calendars.Read'],
     about: 'Read your calendar, and other people\'s free/busy.',
   },
+  calendar_write: {
+    resource: 'graph',
+    scopes: ['Calendars.ReadWrite'],
+    about: 'Create and change events in your calendar, and accept or decline meeting invitations. Nothing is deleted.',
+  },
   todo: {
     resource: 'graph',
     scopes: ['Tasks.ReadWrite'],
@@ -62,6 +67,11 @@ export const GROUPS = {
     resource: 'graph',
     scopes: ['Sites.ReadWrite.All'],
     about: 'Add and change SharePoint list items.',
+  },
+  sharepoint_manage: {
+    resource: 'graph',
+    scopes: ['Sites.Manage.All'],
+    about: 'Create SharePoint lists, and add and change their columns. Nothing is deleted.',
   },
   devops_read: {
     resource: 'devops',

@@ -105,11 +105,11 @@ If Claude answers with your name and email, you're done.
 | Area | Read | Change (each change shows a preview first) |
 |---|---|---|
 | Mail | list, search and read messages | save drafts, send mail |
-| Calendar | your events; when people are free or busy | none |
+| Calendar | your events; when people are free or busy | create and change events; accept, tentatively accept or decline invitations |
 | To Do and Planner | your lists, tasks and plans | create and update tasks; assign Planner tasks |
 | Teams | your teams, channels and chats; chat messages | send a chat message; post to a channel; message a person |
 | People | search the directory and your frequent contacts | none |
-| SharePoint | sites, lists, libraries; read Word, PDF and text files | add and update list items |
+| SharePoint | sites, lists, libraries; read Word, PDF and text files | add and update list items; create lists; add and change columns |
 | Azure DevOps Git | projects, repos, branches, commits, files, pull requests | open a pull request; comment on one |
 
 **Every change is previewed first.** Before anything is sent, posted or saved, Claude shows you what it would do. It only goes ahead after you agree. The connector can't delete anything, push code, or merge or complete pull requests.

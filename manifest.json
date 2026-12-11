@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "m365-any",
   "display_name": "M365 Any",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Microsoft 365 and Azure DevOps Git for Claude. Signs in as you, to any work or school tenant, with permissions you approve yourself.",
-  "long_description": "Mail, calendar and free/busy, To Do and Planner, Teams (teams, channels, chats, channel posts, direct messages), the directory, SharePoint sites, lists, items and documents (Word, PDF and text read as text), and Azure DevOps Git (read, open pull requests, comment).\n\nEvery tool that changes something previews by default and changes nothing until it is called again with confirm: true. Nothing here pushes, merges, completes a pull request, deletes, or changes a list's structure.\n\nAfter installing, ask Claude to sign you in (auth_sign_in). You approve each permission group yourself; no administrator is needed unless your organization blocks user consent.",
+  "long_description": "Mail, calendar (read, free/busy, create and change events, answer invitations), To Do and Planner, Teams (teams, channels, chats, channel posts, direct messages), the directory, SharePoint sites, lists (create lists, add and change columns), items and documents (Word, PDF and text read as text), and Azure DevOps Git (read, open pull requests, comment).\n\nEvery tool that changes something previews by default and changes nothing until it is called again with confirm: true. Nothing here pushes, merges, completes a pull request, or deletes anything.\n\nAfter installing, ask Claude to sign you in (auth_sign_in). You approve each permission group yourself; no administrator is needed unless your organization blocks user consent.",
   "author": {
     "name": "Chris Margraff",
     "url": "https://github.com/VirtualOS-ai"

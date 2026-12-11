@@ -83,7 +83,7 @@ test('auth_groups lists every group', async () => {
   const r = await client.callTool({ name: 'auth_groups', arguments: {} });
   await client.close();
   const names = JSON.parse(text(r)).map((g) => g.group);
-  for (const g of ['base', 'mail_send', 'calendar_read', 'todo', 'teams_read', 'chat_write', 'sharepoint_read', 'devops_read']) {
+  for (const g of ['base', 'mail_send', 'calendar_read', 'calendar_write', 'todo', 'teams_read', 'chat_write', 'sharepoint_read', 'sharepoint_manage', 'devops_read']) {
     assert.ok(names.includes(g), g);
   }
 });
@@ -120,4 +120,120 @@ test('the Azure DevOps organization follows the account: named, then exact accou
   assert.equal(pickOrg(map, { username: 'chris@intelligentagency.ai', tenantId: 't2' }, 'Named'), 'Named');
   assert.deepEqual(parseOrgMap(undefined), {});
   assert.throws(() => parseOrgMap('not json'), /JSON/);
+});
+
+test('calendar: new events preview with their invitations; all-day events end the day after their last day; mistakes are refused', async () => {
+  const client = await connect();
+  const call = (name, args) => client.callTool({ name, arguments: args });
+  const meeting = await call('calendar_create_event', {
+    subject: 'Plan',
+    start: '2026-12-14T10:00:00',
+    end: '2026-12-14T10:30:00',
+    timezone: 'Eastern Standard Time',
+    attendees: ['someone@example.com'],
+    online_meeting: true,
+  });
+  const allDay = await call('calendar_create_event', { subject: 'Offsite', start: '2026-12-30', end: '2026-12-31', all_day: true });
+  const noEnd = await call('calendar_create_event', { subject: 'x', start: '2026-12-14T10:00:00' });
+  const backwards = await call('calendar_create_event', { subject: 'x', start: '2026-12-14', end: '2026-12-13', all_day: true });
+  const respond = await call('calendar_respond', { event_id: 'AAMkAD=', response: 'decline', comment: 'Away that week' });
+  const nothing = await call('calendar_update_event', { event_id: 'AAMkAD=' });
+  const update = await call('calendar_update_event', {
+    event_id: 'AAMkAD=',
+    start: '2026-12-15T09:00:00',
+    end: '2026-12-15T09:30:00',
+    remove_attendees: ['someone@example.com'],
+    add_optional_attendees: ['other@example.com'],
+  });
+  await client.close();
+
+  const m = JSON.parse(text(meeting));
+  assert.equal(m.dry_run, true);
+  assert.deepEqual(m.would.event.start, { dateTime: '2026-12-14T10:00:00', timeZone: 'Eastern Standard Time' });
+  assert.deepEqual(m.would.event.attendees, [{ emailAddress: { address: 'someone@example.com' }, type: 'required' }]);
+  assert.equal(m.would.event.isOnlineMeeting, true);
+  assert.equal(m.would.event.onlineMeetingProvider, 'teamsForBusiness');
+  assert.deepEqual(m.would.invitations_go_to, ['someone@example.com']);
+
+  const d = JSON.parse(text(allDay)).would.event;
+  assert.equal(d.isAllDay, true);
+  assert.equal(d.start.dateTime, '2026-12-30T00:00:00');
+  assert.equal(d.end.dateTime, '2027-01-01T00:00:00');
+  assert.equal(JSON.parse(text(allDay)).would.invitations_go_to, 'nobody: there are no attendees');
+
+  assert.equal(noEnd.isError, true);
+  assert.match(text(noEnd), /start and end/);
+  assert.equal(backwards.isError, true);
+  assert.match(text(backwards), /before start/);
+
+  const r = JSON.parse(text(respond)).would;
+  assert.equal(r.response, 'decline');
+  assert.equal(r.organizer_is_told, true);
+
+  assert.equal(nothing.isError, true);
+  assert.match(text(nothing), /Nothing to change/);
+
+  const u = JSON.parse(text(update)).would;
+  assert.equal(u.changes.start.dateTime, '2026-12-15T09:00:00');
+  assert.equal(u.changes.subject, undefined);
+  assert.deepEqual(u.remove_attendees, ['someone@example.com']);
+  assert.deepEqual(u.add_attendees, ['other@example.com (optional)']);
+});
+
+test('sharepoint: a new list previews its columns as Graph wants them; column mistakes are refused', async () => {
+  const client = await connect();
+  const call = (name, args) => client.callTool({ name, arguments: args });
+  const site = 'contoso.sharepoint.com,1a2b,3c4d';
+  const created = await call('list_create', {
+    site_id: site,
+    display_name: 'Books',
+    columns: [
+      { name: 'Author', type: 'text' },
+      { name: 'Status', type: 'choice', choices: ['Draft', 'Done'] },
+      { name: 'Due', type: 'date', required: true },
+      { name: 'Pages', type: 'number', decimals: 0, min: 1 },
+      { name: 'Owner', type: 'person', multiple: true },
+      { name: 'Code', type: 'text', display_name: 'Book code', enforce_unique: true },
+      { name: 'Price', type: 'currency' },
+    ],
+  });
+  const noChoices = await call('list_column_create', { site_id: site, list_id: 'L1', name: 'Status', type: 'choice' });
+  const wrongOption = await call('list_column_create', { site_id: site, list_id: 'L1', name: 'Notes', type: 'note', max_length: 10 });
+  const badName = await call('list_column_create', { site_id: site, list_id: 'L1', name: 'Due date', type: 'date' });
+  const title = await call('list_create', { site_id: site, display_name: 'X', columns: [{ name: 'Title', type: 'text' }] });
+  const twice = await call('list_create', { site_id: site, display_name: 'X', columns: [{ name: 'A', type: 'text' }, { name: 'a', type: 'note' }] });
+  const colUpdate = await call('list_column_update', { site_id: site, list_id: 'L1', column_id: 'C1', display_name: 'Book status', choices: ['Draft', 'Review', 'Done'] });
+  const colNothing = await call('list_column_update', { site_id: site, list_id: 'L1', column_id: 'C1' });
+  await client.close();
+
+  const list = JSON.parse(text(created)).would.list;
+  assert.equal(list.displayName, 'Books');
+  assert.equal(list.list.template, 'genericList');
+  const col = Object.fromEntries(list.columns.map((c) => [c.name, c]));
+  assert.deepEqual(col.Author.text, { allowMultipleLines: false, maxLength: 255 });
+  assert.deepEqual(col.Status.choice, { choices: ['Draft', 'Done'], allowTextEntry: false, displayAs: 'dropDownMenu' });
+  assert.equal(col.Due.dateTime.format, 'dateOnly');
+  assert.equal(col.Due.required, true);
+  assert.deepEqual(col.Pages.number, { minimum: 1, decimalPlaces: 'none' });
+  assert.deepEqual(col.Owner.personOrGroup, { chooseFromType: 'peopleOnly', allowMultipleSelection: true });
+  assert.equal(col.Code.displayName, 'Book code');
+  assert.equal(col.Code.enforceUniqueValues, true);
+  assert.equal(col.Code.indexed, true);
+  assert.deepEqual(col.Price.currency, { locale: 'en-us' });
+
+  assert.equal(noChoices.isError, true);
+  assert.match(text(noChoices), /needs choices/);
+  assert.equal(wrongOption.isError, true);
+  assert.match(text(wrongOption), /max_length only applies to text/);
+  assert.equal(badName.isError, true);
+  assert.equal(title.isError, true);
+  assert.match(text(title), /Title column/);
+  assert.equal(twice.isError, true);
+  assert.match(text(twice), /Two columns/);
+
+  const cu = JSON.parse(text(colUpdate)).would;
+  assert.equal(cu.changes.displayName, 'Book status');
+  assert.deepEqual(cu.choices, ['Draft', 'Review', 'Done']);
+  assert.equal(colNothing.isError, true);
+  assert.match(text(colNothing), /Nothing to change/);
 });
